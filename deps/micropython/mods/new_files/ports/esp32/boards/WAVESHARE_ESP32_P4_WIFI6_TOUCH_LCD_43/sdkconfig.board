@@ -9,7 +9,7 @@ CONFIG_SPIRAM_IGNORE_NOTFOUND=n
 # ── Camera (MIPI-CSI, OV5647) ──────────────────────────────────────────────
 # The esp_video CSI/ISP video devices are pulled in by board_common, but the
 # SENSOR DRIVER (esp_cam_sensor OV5647) and the ISP pipeline controller are
-# per-application Kconfig — board_common's shared fragment only carries pins, so
+# per-application Kconfig: board_common's shared fragment only carries pins, so
 # each app enables them in its own sdkconfig (e.g. scan_coord_test). Without the
 # sensor driver, esp_video_init() returns OK but detects no sensor and registers
 # NO /dev/video0, so cam_pipeline_create() fails at open("/dev/video0"). These
@@ -40,7 +40,7 @@ CONFIG_K_QUIRC_SCRATCH_IN_PSRAM=y
 # calls board_init({.landscape=true})), but the compile-time convenience macros
 # BOARD_DISP_H_RES/V_RES and the camera-rotation compensation in board_pipeline.c
 # are gated on CONFIG_BOARD_LANDSCAPE. Without it those macros stay PORTRAIT
-# (480x800) and the camera loses its +270° landscape rotation — so the live
+# (480x800) and the camera loses its +270° landscape rotation, so the live
 # preview appears 90° CCW and the camera_scanner overlay (which sizes/places the
 # status bar from BOARD_DISP_*_RES) lands off-screen. Every bare board_common app
 # sets this in its sdkconfig.landscape; the firmware needs it too.
@@ -82,7 +82,7 @@ CONFIG_LV_USE_ARABIC_PERSIAN_CHARS=y
 
 # tiny_ttf kerning cache: DISABLED. Fonts use LV_FONT_KERNING_NONE, but tiny_ttf still
 # routes the per-glyph default advance through a SEPARATE 256-entry kerning cache whose
-# size ignores SEEDSIGNER_TTF_CACHE_SIZE — pure duplication of node->adv_w (already kept
+# size ignores SEEDSIGNER_TTF_CACHE_SIZE: pure duplication of node->adv_w (already kept
 # in the glyph cache) on the constrained internal LVGL pool. 0 triggers tiny_ttf's
 # no-cache bypass (compute inline), removing the redundant per-(font,px) index with no
 # functional change. Measured 2026-06-25 as the dominant internal-pool tenant that the
@@ -92,7 +92,7 @@ CONFIG_LV_TINY_TTF_CACHE_KERNING_CNT=0
 
 # NB: SD-card long filenames (e.g. zh_Hans_CN/zh_Hans_CN.ttf) are handled by
 # MicroPython's own FAT VFS (lib/oofatfs; MICROPY_FATFS_ENABLE_LFN=1), not
-# ESP-IDF's fatfs — the two can't be linked together (duplicate f_mount/...).
+# ESP-IDF's fatfs: the two can't be linked together (duplicate f_mount/...).
 
 # ── Debugging (maximal) ───────────────────────────────────────────────────
 # Built for maximum diagnosability across all our efforts: readable backtraces,
@@ -106,7 +106,7 @@ CONFIG_LV_TINY_TTF_CACHE_KERNING_CNT=0
 # coredump + asserts below give strong debuggability without it.
 #
 # Do NOT enable COMPILER_STACK_CHECK (-fstack-protector*): the canary epilogues are
-# incompatible with MicroPython's NLR (setjmp/longjmp exceptions) — it longjmps out
+# incompatible with MicroPython's NLR (setjmp/longjmp exceptions): it longjmps out
 # of functions, so EVERY exception breaks with "exceptions must derive from
 # BaseException" and the REPL can't run a single statement. FreeRTOS task-stack
 # canaries below give stack-overflow detection without touching the C epilogues.
@@ -117,7 +117,7 @@ CONFIG_LV_TINY_TTF_CACHE_KERNING_CNT=0
 # __cxa_allocate_exception into an abort() stub, so ANY screen throw kills the chip
 # with an uninformative abort-cascade backtrace instead of a recoverable error.
 # (Device-confirmed 2026-07-16: a missing required cfg key on seed_transcribe_zoomed_qr_screen
-# threw and aborted the P4 — "light blue screen + serial garble" — with exceptions off.)
+# threw and aborted the P4 ("light blue screen + serial garble") with exceptions off.)
 # Mirrors the P4-35 board. NB: this is orthogonal to COMPILER_STACK_CHECK above,
 # which stays OFF (its canary epilogues break MicroPython's NLR).
 CONFIG_COMPILER_CXX_EXCEPTIONS=y
@@ -128,7 +128,7 @@ CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
 CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 CONFIG_ESP_ERR_TO_NAME_LOOKUP=y
 
-# Coredump to flash (ELF) — uses the 'coredump' partition. Task stacks + registers
+# Coredump to flash (ELF): uses the 'coredump' partition. Task stacks + registers
 # are enough for backtraces; DRAM capture is left off to keep dumps small/fast.
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
 CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
@@ -148,25 +148,29 @@ CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
 
 # Heap integrity: IDF heap poisoning is DISABLED. Both LIGHT and COMPREHENSIVE
-# fault at boot on this P4 build — a Load-access-fault in multi_heap_internal_lock
+# fault at boot on this P4 build: a Load-access-fault in multi_heap_internal_lock
 # on the very first malloc after heap_init (before app code), i.e. a poisoning vs.
 # P4 heap-config incompatibility (likely SPIRAM_XIP_FROM_PSRAM / a special heap
 # region), not our code. The non-poisoned build boots + runs fine. We rely on the
-# LVGL asserts below (mem-integrity/null/obj) — better targeted at the LVGL
-# render/font path anyway — plus WDT-panic + coredump. See
+# LVGL asserts below (mem-integrity/null/obj), better targeted at the LVGL
+# render/font path anyway, plus WDT-panic + coredump. See
 # docs/knowledge/esp32-p4-debug-build.md.
 CONFIG_HEAP_POISONING_NONE=y
 
-# FreeRTOS stack-overflow detection.
+# Stack-overflow detection: the chip's hardware stack guard, which stops a task as soon as
+# its stack pointer leaves its stack, and FreeRTOS's check at each task switch. FreeRTOS's
+# end-of-stack watchpoint stays off: it slows all code on the ESP32-P4 and adds little to
+# the hardware guard. See docs/knowledge/esp32-p4-debug-build.md.
+CONFIG_ESP_SYSTEM_HW_STACK_GUARD=y
 CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y
-CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=n
 
 # Logging: INFO, compiled-in maximum also INFO (NOT verbose).
 #
 # CRITICAL for the camera: esp_video's CSI DMA-done path logs at DEBUG from
 # INTERRUPT context (csi_video_on_trans_finished, per DMA transfer). ESP_LOGx
-# checks esp_log_is_tag_loggable(), which takes the log mutex (xQueueSemaphoreTake)
-# — illegal in an ISR. With VERBOSE compiled in, that ESP_LOGD is emitted, the ISR
+# checks esp_log_is_tag_loggable(), which takes the log mutex (xQueueSemaphoreTake),
+# illegal in an ISR. With VERBOSE compiled in, that ESP_LOGD is emitted, the ISR
 # blocks on the mutex with interrupts disabled, and the board dies with an
 # "Interrupt wdt timeout on CPU1" the moment the camera streams. Capping the
 # compiled-in maximum at INFO makes ESP_LOGD/V no-ops at compile time, so the ISR
@@ -181,12 +185,12 @@ CONFIG_LOG_MAXIMUM_LEVEL_INFO=y
 # SKIP"/"CAM PPA" + the cam/disp/consumer summary), all ESP_LOGI board-code logs
 # (NOT esp_video ISR logs, so safe with the camera). Normally OFF (display-timing
 # noise that drowns the decode stats); TEMPORARILY ON for the core-0 attribution
-# measurement — gives the real camera_fps/display_fps + CAM PPA us to pair with the
+# measurement: gives the real camera_fps/display_fps + CAM PPA us to pair with the
 # per-task cpu_load breakdown. Revert to =n once the attribution capture is done.
 CONFIG_CAM_PIPELINE_DEBUG=y
 
 # Camera-pipeline DECODE-path stats: the ~2s `decode=..fps gray/quirc det/s id%/ok%`
-# summary plus the coordinator's `scan: new/rep/miss/none per-s + dropped` rate line —
+# summary plus the coordinator's `scan: new/rep/miss/none per-s + dropped` rate line:
 # the useful scan-tuning stream (see docs/scan-decode-performance-plan.md). Per-frame
 # QRPX/QRMISS detail is demoted to DEBUG so this stays a clean summary.
 CONFIG_CAM_PIPELINE_QR_DEBUG=y
@@ -198,15 +202,15 @@ CONFIG_CAM_PIPELINE_QR_TASK_PRIORITY=1
 # Per-core + per-task CPU-load probe (throughput-parallelization assessment, lever #3):
 # emits a `cpu_load: core0/core1 busy/idle | core0 headroom` summary plus per-task
 # `cpu[name] coreN = %` breakdown lines on the QR debug cadence (cam_pipeline_qr.c
-# log_cpu_load) — attributes each core's load BY TASK (capture/frame_cb vs ISP vs LVGL
+# log_cpu_load): attributes each core's load BY TASK (capture/frame_cb vs ISP vs LVGL
 # vs the MicroPython poll vs qr_decode). VTASKLIST_INCLUDE_COREID adds the per-task core
-# column. Run-time stats cost a small esp_timer read per context switch — DEBUG only.
+# column. Run-time stats cost a small esp_timer read per context switch: DEBUG only.
 CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
 
 # LVGL self-checks: logging + assertions (null/malloc/mem/obj/style) abort at the
-# point of corruption with a backtrace — ideal for bad font/object pointers.
+# point of corruption with a backtrace, ideal for bad font/object pointers.
 CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_LEVEL_WARN=y
 CONFIG_LV_USE_ASSERT_NULL=y
@@ -215,7 +219,7 @@ CONFIG_LV_USE_ASSERT_MEM_INTEGRITY=y
 CONFIG_LV_USE_ASSERT_OBJ=y
 CONFIG_LV_USE_ASSERT_STYLE=y
 
-# Partition table (32MB flash) — now includes a 'coredump' partition.
+# Partition table (32MB flash), now includes a 'coredump' partition.
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions-32MiB-waveshare.csv"
 CONFIG_PARTITION_TABLE_FILENAME="partitions-32MiB-waveshare.csv"
 

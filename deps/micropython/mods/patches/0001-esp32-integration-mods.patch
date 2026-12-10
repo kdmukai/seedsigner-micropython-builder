@@ -7,9 +7,9 @@ index 9d6be8010..24e92d711 100644
  endif()
  
 +# Optional extra sdkconfig fragment appended LAST (so it overrides everything
-+# in the board chain). The builder uses this for its build profiles, e.g.
-+# PROFILE=release -> sdkconfig.seedsigner_release (SPIRAM memtest off, log
-+# levels down). Semicolon-separated list of absolute paths.
++# in the board chain). The builder uses this for its build profiles:
++# PROFILE=<name> adds its ports/esp32/profiles/sdkconfig.<name>.
++# Semicolon-separated list of absolute paths.
 +if(DEFINED MICROPY_SDKCONFIG_EXTRA)
 +    foreach(_extra_sdkconfig ${MICROPY_SDKCONFIG_EXTRA})
 +        if(EXISTS "${_extra_sdkconfig}")
@@ -42,7 +42,7 @@ index 9d6be8010..24e92d711 100644
 +
 +# Offline firmware (MICROPY_DISABLE_NETWORK): exclude the entire radio/TCP-IP
 +# component tree from component DISCOVERY. This is the only place
-+# EXCLUDE_COMPONENTS is honored — it must be set at project level BEFORE
++# EXCLUDE_COMPONENTS is honored: it must be set at project level BEFORE
 +# project.cmake is included (a copy set inside a component CMakeLists, e.g.
 +# main/, runs after discovery and is silently ignored). Detection mirrors
 +# esp32_common.cmake: the -D cache arg plus the environment-variable fallback
@@ -72,7 +72,7 @@ index 9d6be8010..24e92d711 100644
 +endif()
 +# NOTE on the I/O expander (TCA9554): its per-board disable is handled
 +# entirely in board_common (manifest `require: no` + a BOARD_HAS_IO_EXPANDER-
-+# conditional REQUIRE). Do NOT try to EXCLUDE_COMPONENTS it here — components
++# conditional REQUIRE). Do NOT try to EXCLUDE_COMPONENTS it here: components
 +# fetched by the IDF component manager are re-added by the manager's own
 +# integration and bypass EXCLUDE_COMPONENTS (verified empirically); the entry
 +# would be dead machinery that looks load-bearing. As an unreferenced,
@@ -124,7 +124,7 @@ index e3b1b81ca..8447c7307 100644
 +# SCRIPT MODE during early component expansion, and the REQUIRES collected in
 +# that pass feed the component dependency graph. -D cache variables do NOT
 +# exist in script mode, so with only the -D this file reports the networked
-+# IDF_COMPONENTS list in the early pass — the network components then enter
++# IDF_COMPONENTS list in the early pass; the network components then enter
 +# the graph and compile (harmlessly unlinked, but present). The environment
 +# variable IS visible in script mode, so both passes agree and the network
 +# components never enter the build at all.
@@ -872,7 +872,7 @@ index 40188abff..6c1f5d855 100644
 +list(APPEND IDF_COMPONENTS display_manager camera_scanner camera_entropy cUR esp-secp256k1 esp-hashlib-ext)
 +
 +# NOTE: do NOT set EXCLUDE_COMPONENTS here. It is only honored at project
-+# level before project.cmake is included — the network-strip exclusion lives
++# level before project.cmake is included: the network-strip exclusion lives
 +# in ports/esp32/CMakeLists.txt (see MICROPY_DISABLE_NETWORK there). A copy
 +# set in this file runs after component discovery and is silently ignored
 +# (which is why the original network-strip attempt never worked).
