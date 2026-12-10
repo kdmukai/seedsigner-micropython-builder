@@ -157,9 +157,13 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
 # docs/knowledge/esp32-p4-debug-build.md.
 CONFIG_HEAP_POISONING_NONE=y
 
-# FreeRTOS stack-overflow detection.
+# Stack-overflow detection: the chip's hardware stack guard, which stops a task as soon as
+# its stack pointer leaves its stack, and FreeRTOS's check at each task switch. FreeRTOS's
+# end-of-stack watchpoint stays off: it slows all code on the ESP32-P4 and adds little to
+# the hardware guard. See docs/knowledge/esp32-p4-debug-build.md.
+CONFIG_ESP_SYSTEM_HW_STACK_GUARD=y
 CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y
-CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=n
 
 # Logging: INFO, compiled-in maximum also INFO (NOT verbose).
 #
