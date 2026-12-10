@@ -156,22 +156,20 @@ if [ -z "${SEEDSIGNER_DISPLAY_HEIGHT:-}" ]; then
 fi
 MICROPY_CMAKE_ARGS="$MICROPY_CMAKE_ARGS -DSEEDSIGNER_DISPLAY_HEIGHT=$SEEDSIGNER_DISPLAY_HEIGHT"
 
-# Build profile. dev (default) = the board's maximal-debug sdkconfig chain
-# unchanged. PROFILE=release appends ports/esp32/profiles/sdkconfig.release
-# LAST (overrides the debug block: SPIRAM memtest off, WARN logs, LVGL
-# asserts off) via the MICROPY_SDKCONFIG_EXTRA hook in the MicroPython patch.
+# Build profile. dev, the default and the only one so far, is the board's own config with
+# all of its debugging aids. Any other PROFILE=<name> adds the settings in
+# ports/esp32/profiles/sdkconfig.<name> on top, through the MICROPY_SDKCONFIG_EXTRA hook in
+# the MicroPython patch.
 PROFILE="${PROFILE:-dev}"
-if [ "$PROFILE" = "release" ]; then
-  RELEASE_FRAGMENT="$ROOT_DIR/ports/esp32/profiles/sdkconfig.release"
-  if [ ! -f "$RELEASE_FRAGMENT" ]; then
-    echo "ERROR: PROFILE=release but $RELEASE_FRAGMENT is missing"
+if [ "$PROFILE" != "dev" ]; then
+  PROFILE_SDKCONFIG="$ROOT_DIR/ports/esp32/profiles/sdkconfig.$PROFILE"
+  if [ ! -f "$PROFILE_SDKCONFIG" ]; then
+    echo "ERROR: unknown PROFILE=$PROFILE ($PROFILE_SDKCONFIG does not exist)"
     exit 1
   fi
-  MICROPY_CMAKE_ARGS="$MICROPY_CMAKE_ARGS -DMICROPY_SDKCONFIG_EXTRA=$RELEASE_FRAGMENT"
-  echo "Build profile: RELEASE ($RELEASE_FRAGMENT)"
-else
-  echo "Build profile: dev (maximal debug; PROFILE=release for the perf build)"
+  MICROPY_CMAKE_ARGS="$MICROPY_CMAKE_ARGS -DMICROPY_SDKCONFIG_EXTRA=$PROFILE_SDKCONFIG"
 fi
+echo "Build profile: $PROFILE"
 
 {
   make -C "$MP_DIR/mpy-cross" USER_C_MODULES= -j"$(nproc)"
